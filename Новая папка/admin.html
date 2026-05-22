@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Javokhir Attor</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=Jost:wght@200;300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--gold:#C9A84C;--gold-lt:#E8D5A3;--gold-dk:#8B6914;--black:#1A1A1A;--gray:#666;--gray-lt:#AAA;--bg:#FFFFFF;--bg-warm:#FAF8F5;--bg-cr:#F5F2EC;--border:rgba(201,168,76,0.22);--red:#B83232;--green:#2E7D52;--serif:'Cormorant Garamond',Georgia,serif;--sans:'Jost',Arial,sans-serif;--sh:0 4px 32px rgba(0,0,0,0.07);--tr:0.28s cubic-bezier(.4,0,.2,1)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html{-webkit-font-smoothing:antialiased}body{font-family:var(--sans);background:var(--bg-warm);color:var(--black);font-weight:300;min-height:100vh}a{text-decoration:none;color:inherit}button{cursor:pointer;border:none;background:none;font-family:inherit}input,select,textarea{font-family:inherit}
+#authOverlay{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#1A1A1A 0%,#2C2418 100%);display:flex;align-items:center;justify-content:center}
+.auth-box{background:var(--bg);padding:56px 48px;width:100%;max-width:420px;text-align:center;box-shadow:0 40px 80px rgba(0,0,0,0.4)}
+.auth-logo{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:32px}.auth-logo .lm{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:6px;color:var(--black)}.auth-logo .ls{font-size:9px;font-weight:300;letter-spacing:8px;color:var(--gold);text-transform:uppercase}
+.auth-divider{width:40px;height:1px;background:var(--gold);margin:0 auto 28px}.auth-eyebrow{font-size:9px;letter-spacing:5px;text-transform:uppercase;color:var(--gold);margin-bottom:10px}.auth-title{font-family:var(--serif);font-size:28px;font-weight:300;color:var(--black);margin-bottom:32px}
+.auth-input-wrap{margin-bottom:14px}.auth-input-wrap input{width:100%;padding:14px 18px;border:1px solid var(--border);background:var(--bg-warm);font-size:13px;font-weight:300;color:var(--black);outline:none;letter-spacing:1px;transition:border-color var(--tr)}.auth-input-wrap input:focus{border-color:var(--gold)}
+#authError{font-size:11px;color:var(--red);letter-spacing:.5px;margin-bottom:20px;min-height:16px;opacity:0;transition:opacity var(--tr)}#authError.show{opacity:1}
+.auth-btn{width:100%;padding:15px;background:var(--black);color:var(--bg);font-size:10px;font-weight:400;letter-spacing:3px;text-transform:uppercase;transition:background var(--tr);cursor:pointer;border:none}.auth-btn:hover{background:var(--gold-dk)}.auth-btn:disabled{opacity:.5;cursor:not-allowed}
+.auth-back{display:block;margin-top:16px;font-size:10px;font-weight:300;letter-spacing:1.5px;color:var(--gray);transition:color var(--tr)}.auth-back:hover{color:var(--gold)}
+#adminMain{display:none;flex-direction:column;min-height:100vh}#adminMain.visible{display:flex}
+#toast{position:fixed;bottom:32px;right:32px;z-index:8000;display:flex;flex-direction:column;gap:10px;pointer-events:none}.toast-item{padding:14px 22px;font-size:12px;font-weight:400;letter-spacing:.5px;color:#fff;max-width:320px;box-shadow:0 8px 28px rgba(0,0,0,0.18);transform:translateX(120%);opacity:0;transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .3s ease;pointer-events:auto}.toast-item.show{transform:translateX(0);opacity:1}.toast-item.success{background:var(--green)}.toast-item.error{background:var(--red)}.toast-item.info{background:var(--black)}
+.admin-nav{background:var(--black);height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 48px;position:sticky;top:0;z-index:100;box-shadow:0 2px 20px rgba(0,0,0,0.2)}
+.nav-brand{display:flex;align-items:center;gap:10px}.nav-brand .lm{font-family:var(--serif);font-size:18px;font-weight:600;letter-spacing:5px;color:#fff}.nav-brand .ls{font-size:7.5px;font-weight:300;letter-spacing:7px;color:var(--gold);text-transform:uppercase}.nav-badge{font-size:8px;font-weight:400;letter-spacing:2px;text-transform:uppercase;color:var(--gold);border:1px solid rgba(201,168,76,0.4);padding:3px 10px;margin-left:8px}
+.nav-right{display:flex;align-items:center;gap:16px}
+.nav-stat-num{font-family:var(--serif);font-size:20px;font-weight:300;color:#fff;display:block}.nav-stat-label{font-size:7.5px;font-weight:300;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.4)}
+.btn-view-site{font-size:9.5px;font-weight:400;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.6);border:1px solid rgba(255,255,255,0.15);padding:8px 20px;transition:color var(--tr),border-color var(--tr)}.btn-view-site:hover{color:#fff;border-color:rgba(255,255,255,0.4)}
+.btn-logout{font-size:9.5px;font-weight:400;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.45);transition:color var(--tr)}.btn-logout:hover{color:var(--gold)}
+.admin-body{display:grid;grid-template-columns:420px 1fr;gap:40px;max-width:1400px;margin:0 auto;width:100%;padding:40px 48px 80px;align-items:start}
+.form-panel{background:var(--bg);box-shadow:var(--sh);position:sticky;top:108px}.panel-head{padding:28px 32px 24px;border-bottom:1px solid var(--border)}.panel-eyebrow{font-size:9px;letter-spacing:4px;text-transform:uppercase;color:var(--gold);margin-bottom:8px}.panel-title{font-family:var(--serif);font-size:26px;font-weight:300;color:var(--black)}.panel-body{padding:28px 32px 32px}
+.fg{margin-bottom:22px}.fg:last-child{margin-bottom:0}.fl{display:block;font-size:9.5px;font-weight:400;letter-spacing:2px;text-transform:uppercase;color:var(--gray);margin-bottom:8px}
+.fg input,.fg select,.fg textarea{width:100%;padding:12px 14px;border:1px solid var(--border);background:var(--bg-warm);font-size:13px;font-weight:300;color:var(--black);outline:none;transition:border-color var(--tr),background var(--tr);-webkit-appearance:none;appearance:none}.fg select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23999' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px;cursor:pointer}.fg textarea{resize:vertical;min-height:80px;line-height:1.7}.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--gold);background:var(--bg)}.fg input::placeholder,.fg textarea::placeholder{color:var(--gray-lt)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.color-pick-wrap{display:flex;align-items:center;gap:12px;padding:9px 14px;border:1px solid var(--border);background:var(--bg-warm);cursor:pointer;transition:border-color var(--tr)}.color-pick-wrap:focus-within{border-color:var(--gold);background:var(--bg)}.color-pick-wrap input[type="color"]{width:34px;height:26px;border:none;padding:0;background:none;cursor:pointer;outline:none;border-radius:0}.color-pick-hex{font-size:11px;font-weight:400;letter-spacing:1px;color:var(--gray);font-family:monospace}
+.img-upload-area{border:2px dashed var(--border);background:var(--bg-warm);padding:24px;text-align:center;cursor:pointer;transition:border-color var(--tr),background var(--tr);position:relative;min-height:100px}.img-upload-area:hover,.img-upload-area.drag{border-color:var(--gold);background:var(--bg)}.img-upload-area input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}.img-preview{max-width:100%;max-height:180px;object-fit:contain;display:none;margin:0 auto}.img-upload-text{font-size:11px;font-weight:300;letter-spacing:.5px;color:var(--gray-lt)}.img-upload-icon{font-size:28px;color:var(--gold-lt);margin-bottom:8px}.img-url-toggle{font-size:9.5px;letter-spacing:1.5px;color:var(--gold);cursor:pointer;text-decoration:underline;margin-top:8px;display:inline-block}
+.form-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:32px}.btn-save{padding:14px;background:var(--black);color:var(--bg);font-size:9.5px;font-weight:400;letter-spacing:3px;text-transform:uppercase;transition:background var(--tr)}.btn-save:hover{background:var(--gold-dk)}.btn-save:disabled{opacity:.5;cursor:not-allowed}.btn-reset{padding:14px;background:transparent;color:var(--gray);font-size:9.5px;font-weight:400;letter-spacing:3px;text-transform:uppercase;border:1px solid var(--border);transition:all var(--tr)}.btn-reset:hover{border-color:var(--gray);color:var(--black)}
+.editing-badge{display:none;align-items:center;gap:8px;padding:10px 14px;background:rgba(201,168,76,0.08);border:1px solid var(--border);margin-bottom:20px;font-size:10px;font-weight:400;letter-spacing:1.5px;color:var(--gold-dk)}.editing-badge.show{display:flex}.editing-badge button{margin-left:auto;font-size:18px;color:var(--gray-lt);transition:color var(--tr)}.editing-badge button:hover{color:var(--red)}
+.list-panel{min-width:0}.list-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}.list-title-wrap{display:flex;align-items:center;gap:12px}.list-title{font-family:var(--serif);font-size:28px;font-weight:300;color:var(--black)}.count-badge{display:inline-flex;align-items:center;justify-content:center;background:var(--gold);color:var(--black);font-size:10px;font-weight:400;letter-spacing:1px;padding:3px 10px}.list-search{flex:1;min-width:200px;max-width:280px;padding:10px 16px;border:1px solid var(--border);background:var(--bg);font-size:12px;font-weight:300;color:var(--black);outline:none;transition:border-color var(--tr)}.list-search:focus{border-color:var(--gold)}.list-search::placeholder{color:var(--gray-lt)}
+.admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px}.admin-card{background:var(--bg);overflow:hidden;transition:box-shadow var(--tr)}.admin-card:hover{box-shadow:0 8px 32px rgba(0,0,0,0.1)}.ac-thumb{aspect-ratio:1/1;overflow:hidden;display:flex;align-items:center;justify-content:center;position:relative}.ac-thumb img{width:100%;height:100%;object-fit:cover}.ac-thumb svg{width:60%;height:60%}.ac-cat-badge{position:absolute;top:10px;left:10px;font-size:7.5px;font-weight:400;letter-spacing:1.5px;text-transform:uppercase;color:#fff;padding:4px 10px}.ac-body{padding:18px 20px}.ac-brand{font-size:8.5px;font-weight:400;letter-spacing:2px;text-transform:uppercase;color:var(--gold);margin-bottom:4px}.ac-name{font-family:var(--serif);font-size:18px;font-weight:400;margin-bottom:6px}.ac-notes{font-size:11px;font-weight:300;color:var(--gray);margin-bottom:14px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ac-foot{display:flex;align-items:center;justify-content:space-between}.ac-price{font-family:var(--serif);font-size:18px;font-weight:400}.ac-actions{display:flex;gap:8px}.btn-edit-card{font-size:8px;font-weight:400;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold-dk);border:1px solid var(--border);padding:6px 14px;transition:all var(--tr)}.btn-edit-card:hover{background:var(--gold);color:var(--black);border-color:var(--gold)}.btn-del-card{font-size:8px;font-weight:400;letter-spacing:1.5px;text-transform:uppercase;color:var(--red);border:1px solid rgba(184,50,50,0.2);padding:6px 14px;transition:all var(--tr)}.btn-del-card:hover{background:var(--red);color:#fff;border-color:var(--red)}
+#emptyState{display:none;text-align:center;padding:80px 24px;grid-column:1/-1}#emptyState p{font-size:14px;color:var(--gray)}
+#confirmOverlay{position:fixed;inset:0;z-index:8500;background:rgba(0,0,0,0.6);display:none;align-items:center;justify-content:center}#confirmOverlay.open{display:flex}.confirm-box{background:var(--bg);padding:40px 36px;max-width:380px;width:100%;text-align:center;box-shadow:0 30px 60px rgba(0,0,0,0.3)}.confirm-title{font-family:var(--serif);font-size:22px;font-weight:300;margin-bottom:12px}.confirm-msg{font-size:12px;font-weight:300;color:var(--gray);line-height:1.7;margin-bottom:28px;letter-spacing:.3px}.confirm-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn-confirm-del{padding:12px;background:var(--red);color:#fff;font-size:9.5px;font-weight:400;letter-spacing:2.5px;text-transform:uppercase;transition:background var(--tr)}.btn-confirm-del:hover{background:#9A2020}.btn-confirm-cancel{padding:12px;background:transparent;color:var(--gray);font-size:9.5px;font-weight:400;letter-spacing:2.5px;text-transform:uppercase;border:1px solid var(--border);transition:all var(--tr)}.btn-confirm-cancel:hover{border-color:var(--gray);color:var(--black)}
+@media(max-width:1100px){.admin-body{grid-template-columns:1fr;padding:24px}.form-panel{position:static}}
+@media(max-width:640px){.admin-nav{padding:0 24px}}
+</style>
+</head>
+<body>
+
+<div id="authOverlay">
+<div class="auth-box">
+  <div class="auth-logo"><span class="lm">JAVOKHIR</span><span class="ls">ATTOR</span></div>
+  <div class="auth-divider"></div>
+  <p class="auth-eyebrow">Панель управления</p>
+  <h2 class="auth-title">Вход администратора</h2>
+  <div class="auth-input-wrap"><input type="email" id="loginEmail" placeholder="Email" autocomplete="email"></div>
+  <div class="auth-input-wrap"><input type="password" id="loginPassword" placeholder="Пароль" autocomplete="current-password"></div>
+  <p id="authError">Неверный email или пароль</p>
+  <button class="auth-btn" id="loginBtn">Войти</button>
+  <a href="index.html" class="auth-back">← Вернуться на сайт</a>
+</div>
+</div>
+
+<div id="adminMain">
+<nav class="admin-nav">
+  <div class="nav-brand"><span class="lm">JAVOKHIR</span><span class="ls">ATTOR</span><span class="nav-badge">Admin</span></div>
+  <div class="nav-right">
+    <div style="text-align:center"><span class="nav-stat-num" id="navTotal">—</span><span class="nav-stat-label">Товаров</span></div>
+    <a href="index.html" class="btn-view-site" target="_blank">← Сайт</a>
+    <button class="btn-logout" id="logoutBtn">Выйти</button>
+  </div>
+</nav>
+
+<div class="admin-body">
+  <aside class="form-panel">
+    <div class="panel-head">
+      <p class="panel-eyebrow">Управление товаром</p>
+      <h2 class="panel-title" id="panelTitle">Новый товар</h2>
+    </div>
+    <div class="panel-body">
+      <div class="editing-badge" id="editingBadge"><span id="editingName">—</span><button onclick="resetForm()">✕</button></div>
+      <div class="fg"><label class="fl">Название</label><input type="text" id="fName" placeholder="Ombre Dorée"></div>
+      <div class="fg"><label class="fl">Бренд / Дом</label><input type="text" id="fBrand" placeholder="Javokhir Attor"></div>
+      <div class="form-row">
+        <div class="fg"><label class="fl">Цена ($)</label><input type="number" id="fPrice" placeholder="285" min="0" step="0.01"></div>
+        <div class="fg"><label class="fl">Объём (мл)</label><input type="number" id="fVolume" placeholder="50" min="0"></div>
+      </div>
+      <div class="form-row">
+        <div class="fg"><label class="fl">Категория</label><select id="fCategory"><option value="">— выберите —</option><option value="oriental">Oriental</option><option value="floral">Floral</option><option value="woody">Woody</option><option value="fresh">Fresh</option><option value="citrus">Citrus</option><option value="chypre">Chypre</option><option value="gourmand">Gourmand</option><option value="aquatic">Aquatic</option><option value="spicy">Spicy</option></select></div>
+        <div class="fg"><label class="fl">Тема бутылки</label><select id="fTheme"><option value="gold">Gold</option><option value="rose">Rose</option><option value="green">Green</option></select></div>
+      </div>
+      <div class="fg"><label class="fl">Ноты аромата</label><input type="text" id="fNotes" placeholder="Роза, Уд, Сандал, Мускус"></div>
+      <div class="fg"><label class="fl">Описание</label><textarea id="fDesc" rows="3" placeholder="Описание аромата..."></textarea></div>
+      <div class="fg">
+        <label class="fl">Изображение</label>
+        <div class="img-upload-area" id="imgUploadArea">
+          <input type="file" id="fImageFile" accept="image/*">
+          <div id="imgUploadInner"><div class="img-upload-icon">🖼</div><p class="img-upload-text">Перетащите или нажмите для выбора</p><p class="img-upload-text" style="margin-top:4px;font-size:10px">JPG, PNG, WEBP · до 5 MB</p></div>
+          <img id="imgPreview" class="img-preview" alt="preview">
+        </div>
+        <span class="img-url-toggle" id="urlToggle">или вставить URL изображения</span>
+        <input type="text" id="fImageUrl" placeholder="https://..." style="display:none;margin-top:8px;width:100%;padding:12px 14px;border:1px solid var(--border);background:var(--bg-warm);font-size:13px;outline:none">
+      </div>
+      <div class="fg">
+        <label class="fl">Цвет фона карточки</label>
+        <div class="color-pick-wrap">
+          <input type="color" id="fColor1" value="#FAF0D0">
+          <span class="color-pick-hex" id="hex1">#FAF0D0</span>
+          <span style="font-size:10px;color:var(--gray-lt);margin-left:auto">→</span>
+          <input type="color" id="fColor2" value="#F0E0A0">
+          <span class="color-pick-hex" id="hex2">#F0E0A0</span>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="btn-save" id="saveBtn">Сохранить</button>
+        <button class="btn-reset">Сбросить</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="list-panel">
+    <div class="list-header">
+      <div class="list-title-wrap"><h2 class="list-title">Коллекция</h2><span class="count-badge" id="countBadge">0</span></div>
+      <input type="text" class="list-search" id="searchInput" placeholder="Поиск…">
+    </div>
+    <div class="admin-grid" id="adminGrid"></div>
+    <div id="emptyState"><p>Товары не найдены</p></div>
+  </main>
+</div>
+</div>
+
+<div id="confirmOverlay">
+<div class="confirm-box">
+  <h3 class="confirm-title">Удалить товар?</h3>
+  <p class="confirm-msg" id="confirmMsg"></p>
+  <div class="confirm-actions">
+    <button class="btn-confirm-del" id="confirmDelBtn">Удалить</button>
+    <button class="btn-confirm-cancel">Отмена</button>
+  </div>
+</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════
+//  ЗАМЕНИТЕ НА ВАШИ ДАННЫЕ SUPABASE
+// ════════════════════════════════════════════════════
+const SUPABASE_URL = 'https://gjfwzjmkwtxfirvmzrdc.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdqZnd6am1rd3R4Zmlydm16cmRjIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkwNjk4NTAsImV4cCI6MjA5NDY0NTg1MH0.JfdU9yxDAsl0BjirCajjdaVvaT_tdQ6EGspQaINyOow';
+const STORAGE_BUCKET = 'product-images';
+// ════════════════════════════════════════════════════
+
+const { createClient } = supabase;
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let products = [], editingId = null, searchTerm = '', pendingDeleteId = null;
+
+// TOAST
+const toastEl = document.getElementById('toast');
+function toast(msg, type='info', dur=3200) {
+  const t = document.createElement('div');
+  t.className = `toast-item ${type}`; t.textContent = msg;
+  toastEl.appendChild(t);
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
+  setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, dur);
+}
+
+// AUTH
+async function checkAuth() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) showMain();
+}
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPassword').value;
+  const errEl = document.getElementById('authError');
+  errEl.classList.remove('show');
+  if (!email || !pass) { errEl.textContent='Введите email и пароль'; errEl.classList.add('show'); return; }
+  const btn = document.getElementById('loginBtn');
+  btn.textContent='Вход…'; btn.disabled=true;
+  const { error } = await sb.auth.signInWithPassword({ email, password: pass });
+  btn.textContent='Войти'; btn.disabled=false;
+  if (error) { errEl.textContent='Неверный email или пароль'; errEl.classList.add('show'); return; }
+  showMain();
+}
+function showMain() {
+  document.getElementById('authOverlay').style.display='none';
+  document.getElementById('adminMain').classList.add('visible');
+  loadProducts();
+}
+document.getElementById('loginBtn').addEventListener('click', doLogin);
+document.getElementById('loginPassword').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+document.getElementById('logoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); window.location.href='index.html'; });
+
+// PRODUCTS
+async function loadProducts() {
+  const { data, error } = await sb.from('products').select('*').order('created_at', { ascending: false });
+  if (error) { toast('Ошибка загрузки: '+error.message, 'error'); return; }
+  products = data || [];
+  document.getElementById('navTotal').textContent = products.length;
+  renderList();
+}
+
+async function saveProduct() {
+  const name = document.getElementById('fName').value.trim();
+  const price = parseFloat(document.getElementById('fPrice').value);
+  if (!name || isNaN(price)) { toast('Введите название и цену', 'error'); return; }
+  const btn = document.getElementById('saveBtn');
+  btn.textContent=editingId?'Сохранение…':'Добавление…'; btn.disabled=true;
+
+  let imageUrl = document.getElementById('fImageUrl').value.trim() || null;
+  const fileInp = document.getElementById('fImageFile');
+  if (fileInp.files && fileInp.files[0]) {
+    const file = fileInp.files[0];
+    const path = Date.now()+'.'+file.name.split('.').pop();
+    const { error: upErr } = await sb.storage.from(STORAGE_BUCKET).upload(path, file, { upsert: true });
+    if (!upErr) { const { data: u } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(path); imageUrl = u.publicUrl; }
+    else toast('Ошибка загрузки фото: '+upErr.message, 'error');
+  }
+
+  const payload = {
+    name, price,
+    brand: document.getElementById('fBrand').value.trim()||'Javokhir Attor',
+    volume: parseInt(document.getElementById('fVolume').value)||null,
+    category: document.getElementById('fCategory').value||null,
+    theme: document.getElementById('fTheme').value||'gold',
+    notes: document.getElementById('fNotes').value.trim()||null,
+    description: document.getElementById('fDesc').value.trim()||null,
+    image_url: imageUrl,
+    color1: document.getElementById('fColor1').value,
+    color2: document.getElementById('fColor2').value,
+  };
+
+  let error;
+  if (editingId) ({ error } = await sb.from('products').update(payload).eq('id', editingId));
+  else ({ error } = await sb.from('products').insert([payload]));
+  btn.textContent='Сохранить'; btn.disabled=false;
+  if (error) { toast('Ошибка: '+error.message, 'error'); return; }
+  toast(editingId?'Товар обновлён':'Товар добавлен', 'success');
+  resetForm(); loadProducts();
+}
+
+function fillForm(p) {
+  editingId = p.id;
+  document.getElementById('panelTitle').textContent='Редактировать';
+  document.getElementById('editingBadge').classList.add('show');
+  document.getElementById('editingName').textContent=p.name;
+  document.getElementById('fName').value=p.name||'';
+  document.getElementById('fBrand').value=p.brand||'';
+  document.getElementById('fPrice').value=p.price||'';
+  document.getElementById('fVolume').value=p.volume||'';
+  document.getElementById('fCategory').value=p.category||'';
+  document.getElementById('fTheme').value=p.theme||'gold';
+  document.getElementById('fNotes').value=p.notes||'';
+  document.getElementById('fDesc').value=p.description||'';
+  if (p.image_url) { const u=document.getElementById('fImageUrl'); u.value=p.image_url; u.style.display='block'; previewFromUrl(p.image_url); }
+  if (p.color1) { document.getElementById('fColor1').value=p.color1; document.getElementById('hex1').textContent=p.color1; }
+  if (p.color2) { document.getElementById('fColor2').value=p.color2; document.getElementById('hex2').textContent=p.color2; }
+  document.getElementById('saveBtn').textContent='Обновить';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function resetForm() {
+  editingId=null;
+  document.getElementById('panelTitle').textContent='Новый товар';
+  document.getElementById('editingBadge').classList.remove('show');
+  ['fName','fBrand','fPrice','fVolume','fNotes','fDesc','fImageUrl'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fCategory').value='';
+  document.getElementById('fTheme').value='gold';
+  document.getElementById('fImageFile').value='';
+  document.getElementById('imgPreview').style.display='none';
+  document.getElementById('imgUploadInner').style.display='block';
+  document.getElementById('fImageUrl').style.display='none';
+  document.getElementById('fColor1').value='#FAF0D0'; document.getElementById('hex1').textContent='#FAF0D0';
+  document.getElementById('fColor2').value='#F0E0A0'; document.getElementById('hex2').textContent='#F0E0A0';
+  document.getElementById('saveBtn').textContent='Сохранить';
+}
+
+// IMAGE
+document.getElementById('fImageFile').addEventListener('change', e => {
+  const file=e.target.files[0]; if(!file) return;
+  const r=new FileReader(); r.onload=ev=>{
+    document.getElementById('imgPreview').src=ev.target.result;
+    document.getElementById('imgPreview').style.display='block';
+    document.getElementById('imgUploadInner').style.display='none';
+  }; r.readAsDataURL(file);
+});
+function previewFromUrl(url) {
+  if(!url) return;
+  document.getElementById('imgPreview').src=url;
+  document.getElementById('imgPreview').style.display='block';
+  document.getElementById('imgUploadInner').style.display='none';
+}
+document.getElementById('urlToggle').addEventListener('click', () => {
+  const inp=document.getElementById('fImageUrl');
+  inp.style.display=inp.style.display==='none'?'block':'none';
+  document.getElementById('urlToggle').textContent=inp.style.display==='none'?'или вставить URL изображения':'скрыть поле URL';
+});
+document.getElementById('fImageUrl').addEventListener('input', e => previewFromUrl(e.target.value));
+const ua=document.getElementById('imgUploadArea');
+ua.addEventListener('dragover',e=>{e.preventDefault();ua.classList.add('drag');});
+ua.addEventListener('dragleave',()=>ua.classList.remove('drag'));
+ua.addEventListener('drop',e=>{e.preventDefault();ua.classList.remove('drag');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/')){const r=new FileReader();r.onload=ev=>{document.getElementById('imgPreview').src=ev.target.result;document.getElementById('imgPreview').style.display='block';document.getElementById('imgUploadInner').style.display='none';};r.readAsDataURL(f);}});
+
+// COLORS
+document.getElementById('fColor1').addEventListener('input',e=>document.getElementById('hex1').textContent=e.target.value);
+document.getElementById('fColor2').addEventListener('input',e=>document.getElementById('hex2').textContent=e.target.value);
+
+// DELETE
+async function deleteProduct(id, name) {
+  pendingDeleteId=id;
+  document.getElementById('confirmMsg').textContent=`Вы уверены, что хотите удалить «${name}»? Это действие необратимо.`;
+  document.getElementById('confirmOverlay').classList.add('open');
+  document.getElementById('confirmDelBtn').onclick=async()=>{
+    closeConfirm();
+    const { error }=await sb.from('products').delete().eq('id',pendingDeleteId);
+    if(error){toast('Ошибка удаления: '+error.message,'error');return;}
+    toast(`«${name}» удалён`,'info');
+    if(editingId===pendingDeleteId) resetForm();
+    loadProducts();
+  };
+}
+function closeConfirm(){document.getElementById('confirmOverlay').classList.remove('open');}
+document.querySelector('.btn-confirm-cancel').addEventListener('click',closeConfirm);
+document.getElementById('confirmOverlay').addEventListener('click',e=>{if(e.target===document.getElementById('confirmOverlay'))closeConfirm();});
+
+// SEARCH & RENDER
+document.getElementById('searchInput').addEventListener('input',e=>{searchTerm=e.target.value.toLowerCase();renderList();});
+document.getElementById('saveBtn').addEventListener('click',saveProduct);
+document.querySelector('.btn-reset').addEventListener('click',resetForm);
+
+function bottleSVG(theme,id){const th={gold:{g1:'#F4E8C1',g2:'#C9A84C',cap:'#8B6914',tc:'#4A3000',sc:'#8B6914',label:'GOLD'},rose:{g1:'#FFE8EE',g2:'#E8A0B8',cap:'#C06080',tc:'#4A0020',sc:'#C06080',label:'ROSE'},green:{g1:'#D8F0E4',g2:'#5DA87A',cap:'#2E6045',tc:'#0A2818',sc:'#2E6045',label:'GREEN'}};const c=th[theme]||th.gold;return `<svg viewBox="0 0 120 213" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bg${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c.g1}"/><stop offset="100%" stop-color="${c.g2}"/></linearGradient></defs><rect x="44" y="10" width="32" height="42" rx="4" fill="${c.cap}" opacity=".9"/><rect x="28" y="50" width="64" height="6" rx="2" fill="${c.cap}" opacity=".8"/><rect x="20" y="55" width="80" height="158" rx="10" fill="url(#bg${id})" stroke="${c.cap}" stroke-width="1.5"/><rect x="33" y="62" width="5" height="144" rx="3" fill="rgba(255,255,255,0.35)"/><rect x="30" y="100" width="60" height="48" rx="3" fill="rgba(255,255,255,0.88)"/><text x="60" y="118" text-anchor="middle" font-family="Cormorant Garamond,serif" font-size="8" fill="${c.tc}" font-style="italic">JAVOKHIR</text><text x="60" y="131" text-anchor="middle" font-family="Jost,sans-serif" font-size="5" fill="${c.sc}" letter-spacing="3">ATTOR</text><text x="60" y="143" text-anchor="middle" font-family="Jost,sans-serif" font-size="4" fill="${c.tc}" letter-spacing="1.5">${c.label}</text></svg>`;}
+function thumbBg(p){if(p.color1&&p.color2)return `linear-gradient(135deg,${p.color1},${p.color2})`;return ({gold:'linear-gradient(135deg,#FAF0D0,#F0E0A0)',rose:'linear-gradient(135deg,#FEF0F3,#F8D8E4)',green:'linear-gradient(135deg,#E8F5EE,#C8E8D8)'})[p.theme]||'linear-gradient(135deg,#FAF0D0,#F0E0A0)';}
+function catColor(c){return ({floral:'#D4426A',oriental:'#B8860B',woody:'#5C3D1A',fresh:'#2A7A5A',citrus:'#D47800',chypre:'#6B4C8A',fougere:'#3A6B3A',aquatic:'#1A5C8A',gourmand:'#8A3A1A',spicy:'#8A1A1A'})[c]||'#1A1A1A';}
+
+function renderList(){
+  const grid=document.getElementById('adminGrid');
+  const empty=document.getElementById('emptyState');
+  document.getElementById('countBadge').textContent=products.length;
+  const filtered=products.filter(p=>!searchTerm||(p.name||'').toLowerCase().includes(searchTerm)||(p.brand||'').toLowerCase().includes(searchTerm)||(p.notes||'').toLowerCase().includes(searchTerm)||(p.category||'').toLowerCase().includes(searchTerm));
+  if(!filtered.length){grid.innerHTML='';empty.style.display='block';return;}
+  empty.style.display='none';
+  grid.innerHTML=filtered.map(p=>`<div class="admin-card"><div class="ac-thumb" style="background:${thumbBg(p)}">${p.image_url?`<img src="${p.image_url}" alt="${p.name}" loading="lazy">`:bottleSVG(p.theme||'gold',p.id)}${p.category?`<span class="ac-cat-badge" style="background:${catColor(p.category)}">${p.category}</span>`:''}</div><div class="ac-body"><p class="ac-brand">${p.brand||'Javokhir Attor'}</p><h3 class="ac-name">${p.name}</h3><p class="ac-notes">${p.notes||'—'}</p><div class="ac-foot"><span class="ac-price">$${p.price}</span><div class="ac-actions"><button class="btn-edit-card" onclick="editCard('${p.id}')">Изменить</button><button class="btn-del-card" onclick="deleteCard('${p.id}','${(p.name||'').replace(/'/g,"\\'")}')">Удалить</button></div></div></div></div>`).join('');
+}
+
+window.editCard=(id)=>{const p=products.find(x=>x.id===id);if(p)fillForm(p);};
+window.deleteCard=(id,name)=>deleteProduct(id,name);
+
+checkAuth();
+</script>
+</body>
+</html>
